@@ -1,0 +1,14 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AdGuard Map",
+        "description": "Adds a world map to the sidebar. It reads the query log through your AdGuard Home integration and downloads a country database (about 5 MB, once a month) from db-ip.com. Your queries never leave Home Assistant."
+      }
+    },
+    "abort": {
+      "adguard_missing": "Set up the AdGuard Home integration first.",
+      "single_instance_allowed": "AdGuard Map is already set up."
+    }
+  }
+}

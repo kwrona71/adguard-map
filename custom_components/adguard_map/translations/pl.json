@@ -1,0 +1,14 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AdGuard Map",
+        "description": "Dodaje do menu mapę świata. Czyta dziennik zapytań przez Twoją integrację AdGuard Home i raz w miesiącu pobiera bazę krajów (ok. 5 MB) z db-ip.com. Twoje zapytania nie opuszczają Home Assistant."
+      }
+    },
+    "abort": {
+      "adguard_missing": "Najpierw skonfiguruj integrację AdGuard Home.",
+      "single_instance_allowed": "AdGuard Map jest już skonfigurowana."
+    }
+  }
+}
