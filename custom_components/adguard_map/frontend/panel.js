@@ -1,4 +1,4 @@
-// AdGuard Map panel. Plain web component, no build step.
+// AdGuard Map dashboard card. Plain web component, no build step.
 // Names of domains and devices come from the network: only ever use textContent.
 
 const BASE = new URL(".", import.meta.url);
@@ -14,6 +14,7 @@ const TEXT = {
     loading: "Wczytuję historię z AdGuarda. Pierwszy raz może to potrwać kilka minut.",
     adguard_not_loaded: "Integracja AdGuard Home nie działa. Sprawdź ją w ustawieniach.",
     adguard_error: "Nie mogę odczytać dziennika AdGuarda. Próbuję ponownie.",
+    admin: "Mapę widzą tylko administratorzy Home Assistant.",
     failed: "Nie udało się pobrać danych. Próbuję ponownie.",
     note: "Liczba zapytań DNS, a nie ilość danych. Kraj to położenie serwera, przy dużych sieciach (np. Cloudflare) przybliżone.",
     since: "Dane od", close: "Zamknij", blockedTag: "zablokowane", fewer: "mniej", more: "więcej",
@@ -26,6 +27,7 @@ const TEXT = {
     loading: "Reading the history from AdGuard. The first time can take a few minutes.",
     adguard_not_loaded: "The AdGuard Home integration is not running. Check it in the settings.",
     adguard_error: "Cannot read the AdGuard query log. Trying again.",
+    admin: "Only Home Assistant administrators can see the map.",
     failed: "Could not get the data. Trying again.",
     note: "Number of DNS queries, not the amount of data. The country is where the server is, approximate for large networks such as Cloudflare.",
     since: "Data since", close: "Close", blockedTag: "blocked", fewer: "fewer", more: "more",
@@ -123,15 +125,11 @@ const svg = (tag, attributes = {}) => {
 };
 
 const CSS = `
-:host { display:block; height:100%; overflow:auto; box-sizing:border-box;
-  background:var(--primary-background-color,#f9f9f9); color:var(--primary-text-color,#191919);
+:host { display:block; box-sizing:border-box; color:var(--primary-text-color,#191919);
   font-family:var(--ha-font-family-body,Roboto,system-ui,sans-serif); font-size:14px;
   --card:var(--ha-card-background,var(--card-background-color,#fff)); --muted:var(--secondary-text-color,#666);
   --line:var(--divider-color,#e7e7e7); --land:#e4e4e4; --accent:#257de0; --bad:#dc3c3d; }
 :host([dark]) { color-scheme:dark; --land:#383838; --accent:#338ced; }
-header { position:sticky; top:0; z-index:3; display:flex; align-items:center; gap:8px; min-height:56px; padding:0 12px;
-  background:var(--app-header-background-color,var(--card)); color:var(--app-header-text-color,inherit); border-bottom:1px solid var(--line); }
-h1 { font-size:20px; font-weight:400; margin:0; }
 main { max-width:1400px; margin:0 auto; padding:12px; display:grid; gap:12px; }
 .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
@@ -164,7 +162,7 @@ button.row { cursor:pointer; } button.row:hover, .row.on { background:color-mix(
 .msg { border-left:4px solid var(--accent); } [hidden] { display:none !important; }
 `;
 
-class AdGuardMapPanel extends HTMLElement {
+class AdGuardMapCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -175,16 +173,17 @@ class AdGuardMapPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this.toggleAttribute("dark", !!hass.themes?.darkMode);
-    if (this._menu) this._menu.hass = hass;
     if (this._dark !== undefined && this._dark !== !!hass.themes?.darkMode) this._drawMap();
     this._dark = !!hass.themes?.darkMode;
+    if (!this._built && this.isConnected) { this._build(); this._refresh(); }
   }
-  set narrow(value) { this._narrow = value; if (this._menu) this._menu.narrow = value; }
-  set panel(_value) {}
-  set route(_value) {}
+  setConfig(_config) {}
+  getCardSize() { return 16; }
+  getGridOptions() { return { columns: "full" }; }
+  static getStubConfig() { return {}; }
 
   connectedCallback() {
-    if (!this._built) this._build();
+    if (!this._built && this._hass) this._build();
     this._timer = setInterval(() => { if (!document.hidden) this._refresh(); }, REFRESH_MS);
     this._visible = () => { if (!document.hidden) this._refresh(); };
     document.addEventListener("visibilitychange", this._visible);
@@ -223,8 +222,6 @@ class AdGuardMapPanel extends HTMLElement {
     this._format = new Intl.NumberFormat(language);
     this._clock = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const t = this._t;
-    this._menu = document.createElement("ha-menu-button");
-    this._menu.hass = this._hass; this._menu.narrow = this._narrow;
 
     this._select = el("select", { ariaLabel: t.devices });
     this._select.onchange = () => { this._client = this._select.value || null; this._seen = null; this._refresh(); };
@@ -246,7 +243,6 @@ class AdGuardMapPanel extends HTMLElement {
 
     this.shadowRoot.append(
       el("style", { textContent: CSS }),
-      el("header", {}, this._menu, el("h1", { textContent: t.title })),
       el("main", {},
         el("div", { className: "bar" },
           this._segment(["hour", "today", "week", "month"].map((k) => [k, t[k]]), this._period, (k) => { this._period = k; this._refresh(); }),
@@ -265,6 +261,7 @@ class AdGuardMapPanel extends HTMLElement {
 
   async _refresh() {
     if (!this._hass) return;
+    if (this._hass.user?.is_admin === false) { this._say(this._t.admin); return; }
     const request = ++this._request;
     const query = { period: this._period, client: this._client };
     try {
@@ -433,4 +430,5 @@ class AdGuardMapPanel extends HTMLElement {
   }
 }
 
-customElements.define("adguard-map-panel", AdGuardMapPanel);
+if (!customElements.get("adguard-map-card")) customElements.define("adguard-map-card", AdGuardMapCard);
+(window.customCards ??= []).push({ type: "adguard-map-card", name: "AdGuard Map", description: "World map of the countries your network talks to" });
