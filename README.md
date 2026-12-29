@@ -17,10 +17,16 @@ network talk to, live, based on the query log of AdGuard Home.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration** and pick
    **AdGuard Map**.
+4. Reload the page, and add the card **AdGuard Map** to a dashboard. It looks
+   best in a view of the type *Panel (single card)*:
+
+   ```yaml
+   type: custom:adguard-map-card
+   ```
 
 You need the official **AdGuard Home** integration, and the query log has to be
 on in AdGuard Home. AdGuard Map uses that connection, so there is no password to
-enter. The map is only visible to administrators, because it shows which sites
+enter. Only administrators get to see the data, because it shows which sites
 everyone at home visits.
 
 ## Privacy
