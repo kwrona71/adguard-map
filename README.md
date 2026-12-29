@@ -3,6 +3,10 @@
 A world map in Home Assistant that shows which countries the devices in your
 network talk to, live, based on the query log of AdGuard Home.
 
+![AdGuard Map on a Home Assistant dashboard: a world map with lines from home, and the lists below it](images/screenshot.png)
+
+*Numbers, domains and device names are blurred in this screenshot.*
+
 - Countries colored by the number of connections, with lines from your home
 - Click a country to see the domains and devices behind it
 - Filter by device and period: last hour, today, 7 days or 30 days
