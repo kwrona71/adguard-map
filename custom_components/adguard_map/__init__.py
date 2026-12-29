@@ -5,7 +5,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, PANEL_URL, PERIODS, STATIC_URL
+from .const import DOMAIN, PERIODS, STATIC_URL
 from .tracker import Tracker
 
 CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
@@ -36,29 +36,20 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Start the tracker and add the panel to the sidebar."""
+    """Start the tracker and offer the dashboard card."""
     tracker = Tracker(hass)
     await tracker.async_start()
     entry.runtime_data = tracker
 
     integration = await async_get_integration(hass, DOMAIN)
-    polish = hass.config.language.startswith("pl")
-    await panel_custom.async_register_panel(
-        hass,
-        frontend_url_path=PANEL_URL,
-        webcomponent_name="adguard-map-panel",
-        sidebar_title="Mapa danych" if polish else "Data map",
-        sidebar_icon="mdi:earth",
-        module_url=f"{STATIC_URL}/panel.js?v={integration.version}",
-        # The panel shows which sites everyone at home visits.
-        require_admin=True,
-    )
+    url = f"{STATIC_URL}/panel.js?v={integration.version}"
+    frontend.add_extra_js_url(hass, url)
+    entry.async_on_unload(lambda: frontend.remove_extra_js_url(hass, url))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Remove the panel and stop the tracker."""
-    frontend.async_remove_panel(hass, PANEL_URL)
+    """Stop the tracker."""
     await entry.runtime_data.async_stop()
     return True
 
@@ -74,6 +65,7 @@ def _tracker(
     return None
 
 
+# Both commands are for admins only: they show which sites everyone visits.
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "adguard_map/summary",

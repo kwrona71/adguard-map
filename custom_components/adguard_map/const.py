@@ -6,7 +6,6 @@ import logging
 DOMAIN = "adguard_map"
 LOGGER = logging.getLogger(__package__)
 
-PANEL_URL = "adguard-map"
 STATIC_URL = "/adguard_map_static"
 
 POLL_INTERVAL = timedelta(seconds=15)
